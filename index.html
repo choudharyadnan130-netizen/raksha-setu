@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RakshaSetu — National Infrastructure Defence</title>
+<style>
+  :root {
+    --bg:    #0f1117;  --bg2:   #1a1d27;  --bg3:   #22263a;
+    --text:  #e8eaf0;  --muted: #8b90a8;  --border: #2e3450;
+    --red:   #ff4757;  --amber: #ffa502;  --green: #2ed573;
+    --blue:  #1e90ff;  --teal:  #00cec9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; }
+  header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-size: 15px; font-weight: 600; }
+  .logo span { color: var(--teal); }
+  .live-badge { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--green); }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .main { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px; }
+  .full { grid-column: 1/-1; }
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .card-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+  .metrics { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+  .met { background: var(--bg3); border-radius: 8px; padding: 12px 14px; }
+  .met-label { font-size: 10px; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; }
+  .met-value { font-size: 24px; font-weight: 600; }
+  .c-red   { color: var(--red);   }
+  .c-green { color: var(--green); }
+  .c-amber { color: var(--amber); }
+  .c-teal  { color: var(--teal);  }
+  .c-blue  { color: var(--blue);  }
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .tab { font-size: 11px; padding: 4px 10px; border-radius: 6px; cursor: pointer; color: var(--muted); background: transparent; border: 1px solid transparent; }
+  .tab.active { background: var(--bg3); border-color: var(--border); color: var(--text); }
+  .section { display: none; }.section.active { display: block; }
+  .alert-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .alert-row:last-child { border-bottom: none; }
+  .risk-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 12px; flex-shrink: 0; }
+  .risk-critical { background: rgba(255,71,87,.15); color: var(--red); }
+  .risk-high     { background: rgba(255,165,2,.15);  color: var(--amber); }
+  .risk-medium   { background: rgba(30,144,255,.15); color: var(--blue); }
+  .risk-low      { background: rgba(46,213,115,.15); color: var(--green); }
+  .alert-body { flex: 1; min-width: 0; }
+  .alert-title { font-size: 12px; font-weight: 500; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .alert-meta { font-size: 11px; color: var(--muted); }
+  .score-circle { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+  .log-entry { font-family: 'SF Mono', 'Consolas', monospace; font-size: 11px; padding: 5px 8px; border-radius: 4px; margin-bottom: 3px; display: flex; gap: 10px; align-items: center; }
+  .log-time  { color: var(--muted); flex-shrink: 0; width: 48px; }
+  .log-action { flex-shrink: 0; font-size: 10px; padding: 1px 6px; border-radius: 4px; }
+  .la-block   { background: rgba(255,71,87,.15);  color: var(--red); }
+  .la-flag    { background: rgba(255,165,2,.15);  color: var(--amber); }
+  .la-allow   { background: rgba(46,213,115,.15); color: var(--green); }
+  .la-honeypot{ background: rgba(0,206,201,.15);  color: var(--teal); }
+  .log-msg  { color: var(--text); flex: 1; }
+  .log-ip   { color: var(--muted); flex-shrink: 0; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .bar-label { width: 72px; font-size: 11px; color: var(--muted); flex-shrink: 0; }
+  .bar-bg { flex: 1; height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 5px; border-radius: 3px; transition: width .4s; }
+  .bar-count { width: 32px; text-align: right; font-size: 11px; color: var(--text); }
+  .geo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .geo-item { display: flex; align-items: center; justify-content: space-between; background: var(--bg3); border-radius: 8px; padding: 8px 12px; }
+  .geo-info { }
+  .geo-name { font-size: 12px; font-weight: 500; }
+  .geo-count { font-size: 10px; color: var(--muted); }
+  .toggle { width: 30px; height: 16px; border-radius: 8px; cursor: pointer; position: relative; transition: background .2s; }
+  .toggle.on  { background: var(--red); }
+  .toggle.off { background: var(--border); }
+  .toggle::after { content:''; position:absolute; top:2px; left:2px; width:12px; height:12px; border-radius:50%; background:#fff; transition:transform .2s; }
+  .toggle.on::after { transform: translateX(14px); }
+  .mem-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .mem-row:last-child { border-bottom: none; }
+  .mem-ip { font-family: monospace; font-size: 11px; color: var(--text); width: 110px; flex-shrink: 0; }
+  .mem-bar-bg { flex: 1; height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+  .mem-bar { height: 4px; border-radius: 2px; background: var(--red); }
+  .mem-hits { font-size: 11px; color: var(--muted); width: 32px; text-align: right; }
+  .sim-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .sim-btn { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; color: var(--text); cursor: pointer; text-align: left; transition: border-color .15s; }
+  .sim-btn:hover { border-color: var(--teal); }
+  .sim-title { font-weight: 500; margin-bottom: 2px; }
+  .sim-sub { font-size: 10px; color: var(--muted); }
+  .output-box { background: var(--bg3); border-radius: 8px; padding: 12px; font-size: 12px; min-height: 60px; }
+  .output-box.danger { border-left: 3px solid var(--red); }
+  .output-box.warning { border-left: 3px solid var(--amber); }
+  .output-box.success { border-left: 3px solid var(--green); }
+  .output-title { font-weight: 600; margin-bottom: 4px; }
+  .output-body  { color: var(--muted); line-height: 1.5; }
+  .phone-wrap { max-width: 260px; margin: 0 auto; background: var(--bg3); border-radius: 12px; padding: 16px; }
+  .notif { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .notif-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .notif-app  { font-size: 10px; font-weight: 600; color: var(--teal); }
+  .notif-time { font-size: 10px; color: var(--muted); }
+  .notif-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .notif-body { font-size: 11px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
+  .notif-btns { display: flex; gap: 6px; }
+  .notif-btn { flex: 1; padding: 6px; border-radius: 6px; font-size: 11px; font-weight: 500; text-align: center; cursor: pointer; border: none; }
+  .nb-block { background: rgba(255,71,87,.2); color: var(--red); }
+  .nb-allow { background: rgba(46,213,115,.2); color: var(--green); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Raksha<span>Setu</span> — National Infrastructure Defence</div>
+  <div class="live-badge"><div class="live-dot"></div> System active</div>
+</header>
+
+<div class="main">
+
+  <!-- Metrics -->
+  <div class="full card">
+    <div class="metrics">
+      <div class="met"><div class="met-label">Attempts today</div><div class="met-value c-red" id="m-attempts">0</div></div>
+      <div class="met"><div class="met-label">Blocked</div><div class="met-value c-green" id="m-blocked">0</div></div>
+      <div class="met"><div class="met-label">Honeypot hits</div><div class="met-value c-amber" id="m-honey">0</div></div>
+      <div class="met"><div class="met-label">IPs in memory</div><div class="met-value c-teal" id="m-memory">0</div></div>
+    </div>
+  </div>
+
+  <!-- Simulate + Live Log -->
+  <div class="card">
+    <div class="card-title">Simulate attack</div>
+    <div class="sim-grid">
+      <button class="sim-btn" onclick="simulate('brute')"><div class="sim-title">Brute force</div><div class="sim-sub">Power grid SCADA</div></button>
+      <button class="sim-btn" onclick="simulate('geo')"><div class="sim-title">Foreign IP</div><div class="sim-sub">China → Water plant</div></button>
+      <button class="sim-btn" onclick="simulate('honey')"><div class="sim-title">Honeypot</div><div class="sim-sub">Fake hospital DB</div></button>
+      <button class="sim-btn" onclick="simulate('offhours')"><div class="sim-title">Off-hours login</div><div class="sim-sub">Railway signaling</div></button>
+      <button class="sim-btn" onclick="simulate('data')"><div class="sim-title">Data exfiltration</div><div class="sim-sub">4.2 GB export</div></button>
+      <button class="sim-btn" onclick="simulate('repeat')"><div class="sim-title">Known attacker</div><div class="sim-sub">Memory recall</div></button>
+    </div>
+    <div class="output-box" id="output-box">
+      <div class="output-title" style="color:var(--muted)">Click a scenario above to simulate an attack</div>
+    </div>
+  </div>
+
+  <!-- Tabs: Alerts / Geo / Memory / Officer -->
+  <div class="card">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('alerts')">Live alerts</div>
+      <div class="tab" onclick="switchTab('sectors')">By sector</div>
+      <div class="tab" onclick="switchTab('geo')">Geo-block</div>
+      <div class="tab" onclick="switchTab('memory')">Memory</div>
+      <div class="tab" onclick="switchTab('officer')">Officer</div>
+    </div>
+
+    <div id="tab-alerts" class="section active">
+      <div id="alert-list"><div style="color:var(--muted);font-size:12px;padding:8px 0">No alerts yet. Simulate an attack.</div></div>
+    </div>
+
+    <div id="tab-sectors" class="section">
+      <div id="sector-bars"></div>
+    </div>
+
+    <div id="tab-geo" class="section">
+      <div class="geo-grid" id="geo-grid"></div>
+      <div id="geo-msg" style="margin-top:10px;font-size:12px;color:var(--muted)">Toggle a country to enable/disable blocking</div>
+    </div>
+
+    <div id="tab-memory" class="section">
+      <div id="memory-list"><div style="color:var(--muted);font-size:12px;padding:8px 0">Memory is empty. Simulate attacks to populate.</div></div>
+    </div>
+
+    <div id="tab-officer" class="section">
+      <div class="phone-wrap">
+        <div id="phone-content"><div style="color:var(--muted);font-size:12px;text-align:center;padding:20px 0">No active alerts. Simulate a critical attack to see officer notification.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Activity log -->
+  <div class="full card">
+    <div class="card-title">Activity log</div>
+    <div id="log-area" style="max-height:200px;overflow-y:auto"></div>
+  </div>
+
+</div>
+
+<script>
+var attempts=0, blocked=0, honey=0;
+var memDB={}, logEntries=[];
+var sectorCounts={power:0,water:0,hospital:0,rail:0,telecom:0};
+
+var geoData=[
+  {code:'PK',name:'Pakistan',   blocked:true, attacks:941},
+  {code:'CN',name:'China',      blocked:true, attacks:728},
+  {code:'KP',name:'N.Korea',    blocked:true, attacks:312},
+  {code:'IR',name:'Iran',       blocked:true, attacks:187},
+  {code:'RU',name:'Russia',     blocked:false,attacks:94},
+  {code:'BD',name:'Bangladesh', blocked:false,attacks:43},
+];
+
+var scenarios={
+  brute:{ip:'185.220.101.47', country:'PK', sector:'power',    score:96, technique:'Brute force',        title:'Brute force — Power Grid SCADA'},
+  geo:  {ip:'61.135.169.125', country:'CN', sector:'water',    score:88, technique:'Foreign IP access',  title:'Geo-blocked — Water Treatment'},
+  honey:{ip:'91.108.56.130',  country:'RU', sector:'hospital', score:82, technique:'Honeypot triggered', title:'Honeypot — Fake Hospital DB'},
+  offhours:{ip:'103.21.58.12',country:'IN', sector:'rail',     score:64, technique:'Off-hours login',    title:'Flagged — Railway Signaling'},
+  data: {ip:'172.16.44.201',  country:'IN', sector:'hospital', score:71, technique:'Data exfiltration',  title:'High Risk — AIIMS Data Export'},
+  repeat:{ip:'185.220.101.47',country:'PK', sector:'water',    score:99, technique:'Known attacker (memory recall)', title:'Memory Hit — Auto-blocked'},
+};
+
+function now(){return new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+
+function simulate(type){
+  var s=scenarios[type];
+  if(!s)return;
+  attempts++;
+  sectorCounts[s.sector]=(sectorCounts[s.sector]||0)+1;
+  var isMemory=(type==='repeat'&&memDB[s.ip]);
+  var isGeo=(s.country!=='IN'&&geoData.find(g=>g.code===s.country&&g.blocked));
+  var isHoney=(type==='honey');
+  var cls,action,msg;
+  if(isMemory){
+    blocked++;action='block';cls='success';
+    msg='<div class="output-title c-green">Memory hit — auto-blocked in 0.3ms</div><div class="output-body">IP '+s.ip+' was already in the threat database. Blocked automatically across ALL sectors without human review.</div>';
+    addLog(now(),'block',s.ip,'Memory recall — auto-blocked nationally');
+  } else if(isGeo){
+    blocked++;action='block';cls='success';
+    msg='<div class="output-title c-green">Geo-block active — dropped in 0.8ms</div><div class="output-body">Connection from '+s.country+' ('+s.ip+') dropped before reaching '+s.sector+'. IP fingerprinted and added to attack memory.</div>';
+    addLog(now(),'block',s.ip,'Geo-block: '+s.country+' → '+s.sector);
+    showOfficerAlert(s);
+  } else if(isHoney){
+    honey++;action='honeypot';cls='warning';
+    msg='<div class="output-title c-amber">Honeypot triggered — attacker profiled</div><div class="output-body">Attacker '+s.ip+' entered fake hospital database. Every keystroke recorded. Real systems untouched. Fingerprint shared to all sectors.</div>';
+    addLog(now(),'honeypot',s.ip,'Honeypot hit — '+s.sector+' trap');
+    showOfficerAlert(s);
+  } else if(s.score>=81){
+    blocked++;action='block';cls='danger';
+    msg='<div class="output-title c-red">Critical — auto-blocked (score '+s.score+'/100)</div><div class="output-body">'+s.technique+' on '+s.sector+' from '+s.ip+'. Blocked automatically. Officer notified. Memory updated.</div>';
+    addLog(now(),'block',s.ip,'Score '+s.score+' — '+s.technique+' on '+s.sector);
+    showOfficerAlert(s);
+  } else {
+    action='flag';cls='warning';
+    msg='<div class="output-title c-amber">Flagged — awaiting officer review (score '+s.score+'/100)</div><div class="output-body">'+s.technique+' on '+s.sector+'. Session under active monitoring. Officer notified.</div>';
+    addLog(now(),'flag',s.ip,'Score '+s.score+' — '+s.technique);
+    showOfficerAlert(s);
+  }
+  // Store in memory
+  if(!memDB[s.ip])memDB[s.ip]={ip:s.ip,country:s.country,technique:s.technique,hits:0};
+  memDB[s.ip].hits++;
+  var ob=document.getElementById('output-box');
+  ob.className='output-box '+cls;
+  ob.innerHTML=msg;
+  updateMetrics();
+  addAlert(s,action);
+  renderMemory();
+  renderSectors();
+}
+
+function addLog(t,action,ip,msg){
+  logEntries.unshift({t,action,ip,msg});
+  if(logEntries.length>30)logEntries.pop();
+  var la=document.getElementById('log-area');
+  la.innerHTML=logEntries.map(e=>`<div class="log-entry"><span class="log-time">${e.t}</span><span class="log-action la-${e.action}">${e.action.toUpperCase()}</span><span class="log-msg">${e.msg}</span><span class="log-ip">${e.ip}</span></div>`).join('');
+}
+
+function addAlert(s,action){
+  var lvl=s.score>=81?'critical':s.score>=61?'high':'medium';
+  var al=document.getElementById('alert-list');
+  var existing=al.querySelector('.no-alerts');
+  if(existing)al.innerHTML='';
+  var entry=document.createElement('div');
+  entry.className='alert-row';
+  entry.innerHTML=`<div class="score-circle risk-${lvl}" style="background:rgba(${lvl==='critical'?'255,71,87':lvl==='high'?'255,165,2':'30,144,255'},.15)">${s.score}</div><div class="alert-body"><div class="alert-title">${s.title}</div><div class="alert-meta">${s.ip} · ${s.country} · ${s.technique}</div></div><span class="risk-badge risk-${lvl}">${action.toUpperCase()}</span>`;
+  al.insertBefore(entry,al.firstChild);
+  if(al.children.length>6)al.removeChild(al.lastChild);
+}
+
+function showOfficerAlert(s){
+  var lvl=s.score>=81?'critical':s.score>=61?'high':'medium';
+  var color=lvl==='critical'?'var(--red)':lvl==='high'?'var(--amber)':'var(--blue)';
+  document.getElementById('phone-content').innerHTML=`
+    <div class="notif">
+      <div class="notif-header"><div class="notif-app">RakshaSetu</div><div class="notif-time">just now</div></div>
+      <div class="notif-title" style="color:${color}">${s.score>=81?'CRITICAL':'ALERT'}: ${s.sector}</div>
+      <div class="notif-body">IP: ${s.ip} (${s.country})<br>Technique: ${s.technique}<br>Risk score: ${s.score}/100</div>
+      <div class="notif-btns">
+        <div class="notif-btn nb-block" onclick="officerBlock('${s.ip}')">Block now</div>
+        <div class="notif-btn nb-allow" onclick="officerInvestigate()">Investigate</div>
+      </div>
+    </div>`;
+}
+function officerBlock(ip){
+  document.getElementById('phone-content').innerHTML='<div style="color:var(--green);font-size:12px;text-align:center;padding:16px">IP '+ip+' blocked across all sectors in India.<br>CERT-In notified. Attack memory updated.</div>';
+  addLog(now(),'block',ip,'Officer one-tap block — national ban applied');
+  blocked++;updateMetrics();
+}
+function officerInvestigate(){
+  document.getElementById('phone-content').innerHTML='<div style="color:var(--blue);font-size:12px;text-align:center;padding:16px">Forensic trace initiated.<br>Full packet capture logged.<br>CERT-In team notified.</div>';
+}
+
+function renderGeo(){
+  var gg=document.getElementById('geo-grid');
+  gg.innerHTML=geoData.map((g,i)=>`
+    <div class="geo-item">
+      <div class="geo-info"><div class="geo-name">${g.name}</div><div class="geo-count">${g.attacks} attacks today</div></div>
+      <div class="toggle ${g.blocked?'on':'off'}" id="geo-${i}" onclick="toggleGeo(${i})"></div>
+    </div>`).join('');
+}
+function toggleGeo(i){
+  geoData[i].blocked=!geoData[i].blocked;
+  document.getElementById('geo-'+i).className='toggle '+(geoData[i].blocked?'on':'off');
+  var msg=document.getElementById('geo-msg');
+  msg.style.color=geoData[i].blocked?'var(--green)':'var(--amber)';
+  msg.textContent=geoData[i].blocked?geoData[i].name+' BLOCKED — all IPs dropped in 0.8ms':geoData[i].name+' UNBLOCKED — traffic allowed but monitored';
+}
+
+function renderMemory(){
+  var ml=document.getElementById('memory-list');
+  var keys=Object.keys(memDB);
+  if(!keys.length){ml.innerHTML='<div style="color:var(--muted);font-size:12px;padding:8px 0">Memory is empty. Simulate attacks to populate.</div>';return;}
+  ml.innerHTML=keys.map(ip=>{
+    var d=memDB[ip];
+    var pct=Math.min(100,d.hits*25);
+    return`<div class="mem-row"><div class="mem-ip">${ip}</div><div style="flex:1"><div style="font-size:10px;color:var(--muted);margin-bottom:3px">${d.technique} — ${d.country}</div><div class="mem-bar-bg"><div class="mem-bar" style="width:${pct}%"></div></div></div><div class="mem-hits">×${d.hits}</div></div>`;
+  }).join('');
+}
+
+function renderSectors(){
+  var max=Math.max(1,...Object.values(sectorCounts));
+  var colors={power:'#ff4757',hospital:'#ffa502',water:'#1e90ff',rail:'#2ed573',telecom:'#00cec9'};
+  document.getElementById('sector-bars').innerHTML=Object.entries(sectorCounts).map(([s,c])=>
+    `<div class="bar-row"><div class="bar-label">${s}</div><div class="bar-bg"><div class="bar-fill" style="width:${c/max*100}%;background:${colors[s]||'#8b90a8'}"></div></div><div class="bar-count">${c}</div></div>`
+  ).join('');
+}
+
+function updateMetrics(){
+  document.getElementById('m-attempts').textContent=attempts;
+  document.getElementById('m-blocked').textContent=blocked;
+  document.getElementById('m-honey').textContent=honey;
+  document.getElementById('m-memory').textContent=Object.keys(memDB).length;
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  var tabs=['alerts','sectors','geo','memory','officer'];
+  tabs.forEach((n,i)=>{if(n===name)document.querySelectorAll('.tab')[i].classList.add('active')});
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+renderGeo();renderSectors();updateMetrics();
+</script>
+</body>
+</html>
